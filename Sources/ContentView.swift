@@ -102,11 +102,17 @@ struct ContentView: View {
     private func runEffect() {
         guard let originalImage else { return }
         isProcessing = true
+
+        // Snapshot the slider values on the main actor before leaving it,
+        // so the detached task doesn't need to touch main-actor state.
+        let blockSize = pixelBlockSize
+        let currentOpacity = opacity
+
         Task.detached(priority: .userInitiated) {
             let output = PixelOverlayProcessor.process(
                 uiImage: originalImage,
-                pixelizeAmount: pixelBlockSize,
-                opacity: opacity
+                pixelizeAmount: blockSize,
+                opacity: currentOpacity
             )
             await MainActor.run {
                 resultImage = output
